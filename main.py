@@ -8,39 +8,57 @@ from dotenv import load_dotenv
 # for commands
 from discord.ext import commands
 
-# for random stuff
-import random
-
 # get the token from the .env file
 load_dotenv()
-TOKEN = os.getenv("DISCORD_TOKEN")
 
 # set the intents
 intents = discord.Intents.default()
 intents.message_content = True
 intents.members = True
+intents.message_content = True
 
 #  initialize the client and bot objects 
 bot = commands.Bot(command_prefix='!', intents=intents)
 
-@bot.event
-async def on_ready():
-    print(f'We have logged in as {bot.user}')
+# loads the cogs
+async def setup_hook() -> None:
+    await bot.load_extension("cogs.dice")
+    await bot.load_extension("cogs.fun")
 
+# confirmation that it properly logged in
 @bot.event
-async def on_message(message):
+async def on_ready() -> None:
+    print(f'We have logged in as {bot.user}')
+    print("Loaded commands:", [cmd.name for cmd in bot.commands])
+    print("Loaded cogs:", list(bot.cogs.keys()))
+
+# managing commands
+@bot.event
+async def on_message(message) -> None:
     if message.author == bot.user:
         return
 
-    if message.content.startswith('hello'):
-        await message.channel.send('Hello!')
-
     await bot.process_commands(message)
 
-# 6 sided die roll
-@bot.command()
-async def d6(ctx):
-    roll = random.randint(1,6)
-    await ctx.send(f"{ctx.author.mention} has rolled {roll}")
+# finishes loading the cogs
+bot.setup_hook = setup_hook 
 
-bot.run(TOKEN)
+if __name__ == "__main__":
+    TOKEN = os.getenv("DISCORD_TOKEN")
+    if not TOKEN:
+        raise RuntimeError("DISCORD_TOKEN is not set in .env or enviroment variables")
+    bot.run(TOKEN)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
